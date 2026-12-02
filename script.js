@@ -1,33 +1,39 @@
-const STORAGE_KEY = 'todo-list-items';
+const { validateTaskText } = window.TodoValidation;
 
 const todoForm = document.getElementById('todo-form');
 const todoInput = document.getElementById('todo-input');
 const todoList = document.getElementById('todo-list');
 const taskCount = document.getElementById('task-count');
 const clearCompletedBtn = document.getElementById('clear-completed');
+const formError = document.getElementById('form-error');
 const filterButtons = document.querySelectorAll('.filter-btn');
 
-let tasks = loadTasks();
+let tasks = [];
 let currentFilter = 'all';
 
-function loadTasks() {
-  const storedTasks = localStorage.getItem(STORAGE_KEY);
-
-  if (!storedTasks) {
-    return [];
+function showError(message) {
+  if (!message) {
+    formError.textContent = '';
+    formError.hidden = true;
+    return;
   }
 
-  try {
-    const parsed = JSON.parse(storedTasks);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error('Error parsing tasks from localStorage:', error);
-    return [];
-  }
+  formError.textContent = message;
+  formError.hidden = false;
 }
 
-function saveTasks() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+async function request(url, options = {}) {
+  const response = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Something went wrong. Please try again.');
+  }
+
+  return data;
 }
 
 function getFilteredTasks() {
@@ -96,49 +102,90 @@ function renderTasks() {
   updateTaskCount();
 }
 
-function addTask(text) {
-  const trimmedText = text.trim();
+async function loadTasks() {
+  try {
+    const data = await request('/api/tasks');
+    tasks = data.tasks;
+    showError('');
+  } catch (error) {
+    tasks = [];
+    showError(error.message);
+  }
 
-  if (!trimmedText) {
+  renderTasks();
+}
+
+async function addTask(text) {
+  const result = validateTaskText(text);
+
+  if (!result.valid) {
+    showError(result.error);
     todoInput.focus();
     return;
   }
 
-  tasks.unshift({
-    id: crypto.randomUUID(),
-    text: trimmedText,
-    completed: false
-  });
+  try {
+    const data = await request('/api/tasks', {
+      method: 'POST',
+      body: JSON.stringify({ text: result.value })
+    });
 
-  saveTasks();
-  renderTasks();
-  todoInput.value = '';
+    tasks.unshift(data.task);
+    todoInput.value = '';
+    showError('');
+    renderTasks();
+  } catch (error) {
+    showError(error.message);
+  }
+
   todoInput.focus();
 }
 
-function toggleTask(taskId) {
-  tasks = tasks.map((task) => {
-    if (task.id === taskId) {
-      return { ...task, completed: !task.completed };
-    }
+async function toggleTask(taskId) {
+  const task = tasks.find((item) => item.id === taskId);
 
-    return task;
-  });
+  if (!task) {
+    return;
+  }
 
-  saveTasks();
-  renderTasks();
+  try {
+    const data = await request(`/api/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ completed: !task.completed })
+    });
+
+    tasks = tasks.map((item) => (item.id === taskId ? data.task : item));
+    showError('');
+    renderTasks();
+  } catch (error) {
+    showError(error.message);
+    renderTasks();
+  }
 }
 
-function deleteTask(taskId) {
-  tasks = tasks.filter((task) => task.id !== taskId);
-  saveTasks();
-  renderTasks();
+async function deleteTask(taskId) {
+  try {
+    const data = await request(`/api/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'DELETE'
+    });
+
+    tasks = data.tasks;
+    showError('');
+    renderTasks();
+  } catch (error) {
+    showError(error.message);
+  }
 }
 
-function clearCompleted() {
-  tasks = tasks.filter((task) => !task.completed);
-  saveTasks();
-  renderTasks();
+async function clearCompleted() {
+  try {
+    const data = await request('/api/tasks/clear-completed', { method: 'POST' });
+    tasks = data.tasks;
+    showError('');
+    renderTasks();
+  } catch (error) {
+    showError(error.message);
+  }
 }
 
 function setFilter(filter) {
@@ -162,4 +209,4 @@ filterButtons.forEach((button) => {
   button.addEventListener('click', () => setFilter(button.dataset.filter));
 });
 
-renderTasks();
+loadTasks();

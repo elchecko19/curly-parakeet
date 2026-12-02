@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo List</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>Todo List</h1>
+
+      <form id="todo-form" class="todo-form" novalidate>
+        <input
+          id="todo-input"
+          name="todo"
+          type="text"
+          maxlength="200"
+          placeholder="What needs to be done?"
+          autocomplete="off"
+          aria-label="New task"
+        />
+        <button type="submit">Add</button>
+      </form>
+
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+
+      <div class="toolbar">
+        <span id="task-count" class="task-count"></span>
+        <button id="clear-completed" class="clear-btn" type="button">Clear completed</button>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filter tasks">
+        <button class="filter-btn active" type="button" data-filter="all">All</button>
+        <button class="filter-btn" type="button" data-filter="active">Active</button>
+        <button class="filter-btn" type="button" data-filter="completed">Completed</button>
+      </div>
+
+      <ul id="todo-list" class="todo-list"></ul>
+    </main>
+
+    <script src="validation.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
