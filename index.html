@@ -1,43 +1,441 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Todo List</title>
+    <title>Credenciales · Panel de administración</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="app">
-      <h1>Todo List</h1>
+    <div id="login-view" class="login">
+      <section class="login-brand" aria-hidden="true">
+        <div class="login-brand-inner">
+          <div class="brand brand-light">
+            <span class="brand-mark">C</span>
+            <div class="brand-text">
+              <strong>Credenciales</strong>
+              <span>Identidad y acceso</span>
+            </div>
+          </div>
 
-      <form id="todo-form" class="todo-form" novalidate>
-        <input
-          id="todo-input"
-          name="todo"
-          type="text"
-          maxlength="200"
-          placeholder="What needs to be done?"
-          autocomplete="off"
-          aria-label="New task"
-        />
-        <button type="submit">Add</button>
-      </form>
+          <h1>Emite, controla y verifica credenciales desde un solo lugar.</h1>
+          <p class="login-copy">
+            Credenciales digitales con código QR, bóveda de contraseñas cifrada y bitácora de
+            cada verificación.
+          </p>
 
-      <p id="form-error" class="form-error" role="alert" hidden></p>
+          <ul class="login-features">
+            <li><span class="feature-dot"></span>Credenciales de empleados, visitantes y proveedores</li>
+            <li><span class="feature-dot"></span>Verificación instantánea al escanear el QR</li>
+            <li><span class="feature-dot"></span>Contraseñas guardadas con cifrado AES-256</li>
+          </ul>
+        </div>
+      </section>
 
-      <div class="toolbar">
-        <span id="task-count" class="task-count"></span>
-        <button id="clear-completed" class="clear-btn" type="button">Clear completed</button>
+      <section class="login-panel">
+        <form id="login-form" class="login-form" novalidate>
+          <p class="eyebrow">Acceso restringido</p>
+          <h2>Panel de administración</h2>
+          <p class="muted">Ingresa la contraseña de administrador para continuar.</p>
+
+          <label class="field">
+            <span>Contraseña</span>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+            />
+          </label>
+
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-block">Entrar al panel</button>
+          <p class="login-hint">Solo el administrador de la organización puede acceder.</p>
+        </form>
+      </section>
+    </div>
+
+    <div id="app-view" class="app" hidden>
+      <aside class="sidebar">
+        <div class="brand brand-light">
+          <span class="brand-mark">C</span>
+          <div class="brand-text">
+            <strong>Credenciales</strong>
+            <span>Identidad y acceso</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Secciones">
+          <button class="nav-item is-active" type="button" data-view="dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect></svg>
+            Panel
+          </button>
+          <button class="nav-item" type="button" data-view="credentials">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"></rect><circle cx="8.5" cy="11" r="2.2"></circle><path d="M5.5 16.2c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4"></path><path d="M14.5 10h4M14.5 13.5h3"></path></svg>
+            Credenciales
+          </button>
+          <button class="nav-item" type="button" data-view="vault">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="3"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.4"></circle></svg>
+            Bóveda
+          </button>
+          <button class="nav-item" type="button" data-view="verifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"></path><path d="M8 12h8"></path></svg>
+            Verificaciones
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="admin-chip">
+            <span class="admin-avatar">A</span>
+            <div>
+              <strong>Administrador</strong>
+              <span>Acceso completo</span>
+            </div>
+          </div>
+          <button id="logout-btn" class="logout-btn" type="button">Cerrar sesión</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="view-eyebrow">Administración</p>
+            <h1 id="view-title">Panel</h1>
+            <p class="muted" id="view-subtitle">Resumen de tu operación de credenciales.</p>
+          </div>
+          <button id="primary-action" class="btn btn-primary" type="button">Nueva credencial</button>
+        </header>
+
+        <section id="view-dashboard" class="view">
+          <div class="stat-grid">
+            <article class="stat-card">
+              <span class="stat-icon">ID</span>
+              <p>Credenciales</p>
+              <strong id="stat-credentials">0</strong>
+              <span class="stat-foot" id="stat-credentials-foot">Sin credenciales registradas</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-ok">✓</span>
+              <p>Vigentes</p>
+              <strong id="stat-active">0</strong>
+              <span class="stat-foot" id="stat-active-foot">Listas para verificarse</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-warn">!</span>
+              <p>Por vencer</p>
+              <strong id="stat-expiring">0</strong>
+              <span class="stat-foot">En los próximos 30 días</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-vault">••</span>
+              <p>Bóveda</p>
+              <strong id="stat-vault">0</strong>
+              <span class="stat-foot" id="stat-vault-foot">Contraseñas cifradas</span>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel">
+              <header class="panel-head">
+                <h2>Actividad reciente</h2>
+                <button class="link-btn" type="button" data-view-link="verifications">Ver todo</button>
+              </header>
+              <ul id="recent-list" class="activity-list"></ul>
+            </section>
+
+            <section class="panel">
+              <header class="panel-head">
+                <h2>Accesos rápidos</h2>
+              </header>
+              <div class="quick-actions">
+                <button class="quick-action" type="button" data-quick="credential">
+                  <span class="quick-icon">+</span>
+                  <span><strong>Nueva credencial</strong><small>Emite una credencial digital</small></span>
+                </button>
+                <button class="quick-action" type="button" data-quick="vault">
+                  <span class="quick-icon">••</span>
+                  <span><strong>Guardar contraseña</strong><small>Añade una entrada a la bóveda</small></span>
+                </button>
+                <button class="quick-action" type="button" data-quick="verifications">
+                  <span class="quick-icon">↺</span>
+                  <span><strong>Ver verificaciones</strong><small>Revisa los escaneos recientes</small></span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="view-credentials" class="view" hidden>
+          <div class="toolbar">
+            <label class="search">
+              <span class="sr-only">Buscar credenciales</span>
+              <input id="credential-search" type="search" placeholder="Buscar por nombre, cargo o código" />
+            </label>
+            <select id="credential-type-filter" aria-label="Filtrar por tipo">
+              <option value="all">Todos los tipos</option>
+              <option value="empleado">Empleados</option>
+              <option value="visitante">Visitantes</option>
+              <option value="contratista">Contratistas</option>
+              <option value="proveedor">Proveedores</option>
+            </select>
+            <select id="credential-status-filter" aria-label="Filtrar por estado">
+              <option value="all">Todos los estados</option>
+              <option value="valid">Vigentes</option>
+              <option value="revoked">Revocadas</option>
+              <option value="expired">Expiradas</option>
+              <option value="not_yet">Aún no vigentes</option>
+            </select>
+            <span class="result-count" id="credentials-count"></span>
+          </div>
+
+          <div id="credentials-grid" class="credentials-grid"></div>
+          <p id="credentials-empty" class="empty-state" hidden>
+            No hay credenciales que coincidan. Crea la primera con el botón «Nueva credencial».
+          </p>
+        </section>
+
+        <section id="view-vault" class="view" hidden>
+          <div class="toolbar">
+            <label class="search">
+              <span class="sr-only">Buscar en la bóveda</span>
+              <input id="vault-search" type="search" placeholder="Buscar servicio o usuario" />
+            </label>
+            <span class="result-count" id="vault-count"></span>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="table-head vault-row">
+              <span>Servicio</span>
+              <span>Usuario</span>
+              <span>Contraseña</span>
+              <span>Actualizado</span>
+              <span></span>
+            </div>
+            <div id="vault-list"></div>
+            <p id="vault-empty" class="empty-state" hidden>
+              La bóveda está vacía. Guarda tu primera contraseña para verla aquí.
+            </p>
+          </div>
+        </section>
+
+        <section id="view-verifications" class="view" hidden>
+          <div class="panel table-panel">
+            <div class="table-head verify-row">
+              <span>Credencial</span>
+              <span>Código</span>
+              <span>Resultado</span>
+              <span>Fecha</span>
+              <span>Origen</span>
+            </div>
+            <div id="verifications-list"></div>
+            <p id="verifications-empty" class="empty-state" hidden>
+              Aún no hay verificaciones. Escanea el QR de una credencial para registrar la primera.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="credential-modal" class="modal" hidden>
+      <div class="modal-backdrop" data-close="credential-modal"></div>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="credential-modal-title">
+        <header class="modal-head">
+          <h2 id="credential-modal-title">Nueva credencial</h2>
+          <button class="icon-btn" type="button" data-close="credential-modal" aria-label="Cerrar">×</button>
+        </header>
+
+        <form id="credential-form" novalidate>
+          <div class="form-grid">
+            <label class="field field-wide">
+              <span>Nombre completo</span>
+              <input id="credential-name" name="name" type="text" maxlength="80" required />
+            </label>
+
+            <label class="field">
+              <span>Cargo</span>
+              <input id="credential-role" name="role" type="text" maxlength="60" required />
+            </label>
+
+            <label class="field">
+              <span>Tipo</span>
+              <select id="credential-type" name="type">
+                <option value="empleado">Empleado</option>
+                <option value="visitante">Visitante</option>
+                <option value="contratista">Contratista</option>
+                <option value="proveedor">Proveedor</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Empresa u organización</span>
+              <input id="credential-company" name="company" type="text" maxlength="80" />
+            </label>
+
+            <label class="field">
+              <span>Correo electrónico</span>
+              <input id="credential-email" name="email" type="email" maxlength="120" />
+            </label>
+
+            <label class="field">
+              <span>Válida desde</span>
+              <input id="credential-valid-from" name="validFrom" type="date" required />
+            </label>
+
+            <label class="field">
+              <span>Válida hasta</span>
+              <input id="credential-valid-to" name="validTo" type="date" required />
+            </label>
+
+            <label class="field field-wide">
+              <span>Notas internas</span>
+              <textarea id="credential-notes" name="notes" rows="2" maxlength="300"></textarea>
+            </label>
+
+            <label class="field" id="credential-status-field" hidden>
+              <span>Estado</span>
+              <select id="credential-status" name="status">
+                <option value="active">Activa</option>
+                <option value="revoked">Revocada</option>
+              </select>
+            </label>
+          </div>
+
+          <p id="credential-error" class="form-error" role="alert" hidden></p>
+
+          <footer class="modal-foot">
+            <button class="btn btn-ghost" type="button" data-close="credential-modal">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Guardar credencial</button>
+          </footer>
+        </form>
       </div>
+    </div>
 
-      <div class="filters" role="group" aria-label="Filter tasks">
-        <button class="filter-btn active" type="button" data-filter="all">All</button>
-        <button class="filter-btn" type="button" data-filter="active">Active</button>
-        <button class="filter-btn" type="button" data-filter="completed">Completed</button>
+    <div id="vault-modal" class="modal" hidden>
+      <div class="modal-backdrop" data-close="vault-modal"></div>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="vault-modal-title">
+        <header class="modal-head">
+          <h2 id="vault-modal-title">Nueva entrada</h2>
+          <button class="icon-btn" type="button" data-close="vault-modal" aria-label="Cerrar">×</button>
+        </header>
+
+        <form id="vault-form" novalidate>
+          <div class="form-grid">
+            <label class="field">
+              <span>Servicio</span>
+              <input id="vault-service" name="service" type="text" maxlength="80" required />
+            </label>
+
+            <label class="field">
+              <span>Usuario</span>
+              <input id="vault-username" name="username" type="text" maxlength="120" required />
+            </label>
+
+            <label class="field field-wide">
+              <span>Contraseña</span>
+              <span class="password-input">
+                <input id="vault-password" name="password" type="password" maxlength="200" autocomplete="new-password" />
+                <button id="vault-password-toggle" class="icon-btn" type="button" aria-label="Mostrar contraseña">Ver</button>
+              </span>
+              <small id="vault-password-hint" class="field-hint">Se guarda cifrada con AES-256.</small>
+            </label>
+
+            <label class="field field-wide">
+              <span>URL del servicio</span>
+              <input id="vault-url" name="url" type="text" maxlength="200" placeholder="https://" />
+            </label>
+
+            <label class="field field-wide">
+              <span>Notas</span>
+              <textarea id="vault-notes" name="notes" rows="2" maxlength="300"></textarea>
+            </label>
+          </div>
+
+          <p id="vault-error" class="form-error" role="alert" hidden></p>
+
+          <footer class="modal-foot">
+            <button class="btn btn-ghost" type="button" data-close="vault-modal">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Guardar entrada</button>
+          </footer>
+        </form>
       </div>
+    </div>
 
-      <ul id="todo-list" class="todo-list"></ul>
-    </main>
+    <div id="card-modal" class="modal" hidden>
+      <div class="modal-backdrop" data-close="card-modal"></div>
+      <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="card-modal-title">
+        <header class="modal-head">
+          <h2 id="card-modal-title">Credencial digital</h2>
+          <button class="icon-btn" type="button" data-close="card-modal" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="card-stage">
+          <article class="id-card" id="id-card">
+            <div class="id-card-head">
+              <span class="brand-mark brand-mark-light">C</span>
+              <div class="id-brand">
+                <strong>Credenciales</strong>
+                <span>Credencial digital</span>
+              </div>
+              <span class="id-type" id="id-card-type">Empleado</span>
+            </div>
+
+            <div class="id-card-body">
+              <div class="id-avatar" id="id-card-avatar">AC</div>
+              <div class="id-info">
+                <h3 id="id-card-name">Nombre</h3>
+                <p id="id-card-role">Cargo</p>
+                <p id="id-card-company" class="id-company"></p>
+                <span class="status-pill status-valid" id="id-card-status">Vigente</span>
+              </div>
+              <div class="id-qr">
+                <img id="id-card-qr" alt="Código QR para verificar la credencial" />
+              </div>
+            </div>
+
+            <div class="id-card-foot">
+              <div>
+                <span class="id-label">Código</span>
+                <strong id="id-card-code">—</strong>
+              </div>
+              <div>
+                <span class="id-label">Vigencia</span>
+                <strong id="id-card-validity">—</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="verify-link">
+          <span id="id-card-url" class="verify-url"></span>
+          <button id="copy-verify-link" class="btn btn-ghost btn-sm" type="button">Copiar enlace</button>
+        </div>
+
+        <footer class="modal-foot">
+          <a id="open-verify-link" class="btn btn-ghost" target="_blank" rel="noopener">Abrir verificación</a>
+          <button id="print-card" class="btn btn-primary" type="button">Imprimir tarjeta</button>
+        </footer>
+      </div>
+    </div>
+
+    <div id="confirm-modal" class="modal" hidden>
+      <div class="modal-backdrop" data-close="confirm-modal"></div>
+      <div class="modal-card modal-card-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <header class="modal-head">
+          <h2 id="confirm-title">Confirmar</h2>
+        </header>
+        <p id="confirm-message" class="confirm-message"></p>
+        <footer class="modal-foot">
+          <button id="confirm-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+          <button id="confirm-accept" class="btn btn-danger" type="button">Eliminar</button>
+        </footer>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="validation.js"></script>
     <script src="script.js"></script>

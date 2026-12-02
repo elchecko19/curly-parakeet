@@ -1,113 +1,104 @@
-gemini en termux project
+# Credenciales · App de identificación y acceso
 
-# Todo List
+Aplicación web sin dependencias externas para emitir, controlar y verificar
+credenciales digitales, con bóveda de contraseñas cifrada y bitácora de
+verificaciones. El backend es un servidor Node.js (solo librería estándar) y el
+frontend es HTML, CSS y JavaScript servidos por el mismo proceso.
 
-A dependency-free todo list: `index.html` + `styles.css` are the page, `script.js` is
-the browser logic and `server.js` is a small Node.js (stdlib only) server that serves
-the page and stores tasks.
+## Módulos
 
-## Data format
+- **Credenciales de identificación** — empleados, visitantes, contratistas y
+  proveedores, con vigencia, estado (activa/revocada) y código único.
+- **Emisión y verificación** — cada credencial tiene un token y un código QR que
+  abre una página pública de verificación. Cada escaneo queda registrado con
+  fecha, resultado y origen.
+- **Bóveda de contraseñas** — accesos por servicio y usuario, guardados cifrados
+  con AES-256-GCM. El panel solo entrega la contraseña cuando el administrador
+  pulsa «Ver» o «Copiar».
 
-Every task has this shape:
+## Acceso
 
-```json
-{
-  "id": "5f0c9a4e-6f4b-4a0e-9c4e-2d6c1a7b8e90",
-  "text": "Buy milk",
-  "completed": false,
-  "createdAt": "2026-11-30T12:00:00.000Z"
-}
+Solo existe un administrador. La contraseña se configura con `ADMIN_PASSWORD`
+(por defecto `admin1234`, cámbiala antes de usar la app fuera de desarrollo).
+La sesión vive en una cookie `HttpOnly` y dura 8 horas; tras 8 intentos fallidos
+en 10 minutos el acceso se bloquea temporalmente.
+
+## Datos y cifrado
+
+Todo se guarda en `DATA_DIR` (por defecto `./data`):
+
+| Archivo | Contenido |
+| --- | --- |
+| `credentials.json` | Credenciales emitidas (incluye token y estado) |
+| `vault.json` | Entradas de la bóveda con la contraseña cifrada |
+| `verifications.json` | Bitácora de verificaciones (últimas 500) |
+| `.vault-key` | Clave AES generada automáticamente (permisos `0600`) |
+
+La clave de la bóveda se toma de `VAULT_KEY` si está definida; si no, se genera
+una vez y se guarda junto a los datos. Las escrituras son atómicas (archivo
+temporal + `rename`) y se serializan para no perder cambios concurrentes.
+
+## Verificación pública
+
+El QR de cada credencial apunta a:
+
+```
+https://<tu-dominio>/verificar.html?t=<token>
 ```
 
-Validation rules live in `validation.js` and are shared by the browser and the
-server, so the same format is enforced on both sides:
+`GET /api/verify/:token` devuelve únicamente el nombre, cargo, empresa, tipo,
+código y vigencia, además del resultado (`valid`, `revoked`, `expired`,
+`not_yet` o `not_found`). No expone correo, notas ni el token.
 
-| Field       | Rule                                                                  |
-| ----------- | --------------------------------------------------------------------- |
-| `text`      | Required string. Trimmed, inner whitespace collapsed. 1–200 characters. No control characters. |
-| `completed` | Must be `true` or `false`.                                             |
-| `id`        | Server-generated UUID; must match the UUID pattern when addressed.     |
-
-Invalid input is rejected with HTTP `400` and `{ "error": "..." }`; the task is not
-stored.
-
-## Server-side validation
-
-`validation.js` is a single module with no dependencies. The browser loads it as
-`window.TodoValidation` and `server.js` loads it with `require('./validation.js')`,
-so the client and the server apply the exact same rules and cannot drift apart.
-The server is the authority: it never trusts the client and re-validates every
-payload before touching the stored data.
-
-### What the server validates
-
-| Request                       | Checked value                                  | Rejected when                                            |
-| ----------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
-| `POST /api/tasks`             | `body.text`                                    | not a string, empty after normalization, >200 chars, contains control characters |
-| `PATCH /api/tasks/:id`        | `body.completed`                               | not a boolean                                            |
-| `PATCH` / `DELETE /api/tasks/:id` | `:id` from the path                        | not a canonical UUID                                     |
-| any request with a body       | raw body                                       | not valid JSON, or larger than 10 KB                     |
-
-### Normalization
-
-`text` is normalized before validation: trimmed at both ends and inner runs of
-whitespace collapsed to one space (`"  Buy   milk "` → `"Buy milk"`). The
-normalized value is what gets stored and what the client receives back.
-
-`id` and `createdAt` are never taken from the client: the server generates the
-UUID (`crypto.randomUUID()`) and the ISO timestamp, so a caller cannot forge
-either.
-
-### Error responses
-
-All errors are JSON `{ "error": "message" }` and leave the stored data untouched:
-
-| Status | Meaning                                                            |
-| ------ | ------------------------------------------------------------------ |
-| `400`  | Payload failed a format rule, or the body is not valid JSON        |
-| `404`  | The task id is valid but no such task exists                       |
-| `405`  | Method not allowed on that path                                    |
-| `413`  | Request body exceeds 10 KB                                         |
-
-Example:
+## Ejecutar en local
 
 ```sh
-$ curl -s -X POST http://localhost:3000/api/tasks \
-    -H 'Content-Type: application/json' -d '{"text":"   "}'
-{"error":"Task text cannot be empty."}
-
-$ curl -s -X PATCH http://localhost:3000/api/tasks/5f0c9a4e-6f4b-4a0e-9c4e-2d6c1a7b8e90 \
-    -H 'Content-Type: application/json' -d '{"completed":"yes"}'
-{"error":"Completed must be true or false."}
+PORT=3000 DATA_DIR=./data node server.js
 ```
 
-### Storage integrity
-
-Tasks are written to `DATA_FILE` atomically (temporary file + `rename`), so a
-crash mid-write cannot leave a truncated JSON file. When reading, entries that do
-not match the stored shape (`id` string, `text` string, `completed` boolean) are
-filtered out instead of being served or crashing the process.
-
-The browser still validates first — using the same module — to give immediate
-feedback, but that check is only a convenience: bypassing it (devtools, direct
-`curl`) still hits the server-side rules.
+No hay dependencias que instalar: `vendor/qrcode.js` es la librería MIT de
+Kazuhiko Arase incluida en el repositorio.
 
 ## API
 
-| Method | Path                         | Body                 | Result                     |
-| ------ | ---------------------------- | -------------------- | -------------------------- |
-| GET    | `/api/tasks`                 | —                    | `{ "tasks": [...] }`       |
-| POST   | `/api/tasks`                 | `{ "text": "..." }`  | `201 { "task": {...} }`    |
-| PATCH  | `/api/tasks/:id`             | `{ "completed": bool }` | `200 { "task": {...} }` |
-| DELETE | `/api/tasks/:id`             | —                    | `200 { "task": ..., "tasks": [...] }` |
-| POST   | `/api/tasks/clear-completed` | —                    | `200 { "tasks": [...] }`   |
+Todas las rutas salvo `/api/login`, `/api/session`, `/api/logout` y
+`/api/verify/:token` requieren sesión de administrador.
 
-Tasks are stored in a JSON file (`DATA_FILE`, default `data/tasks.json`).
+| Método | Ruta | Resultado |
+| --- | --- | --- |
+| `POST` | `/api/login` | Inicia sesión (`{ password }`) |
+| `POST` | `/api/logout` | Cierra la sesión |
+| `GET` | `/api/session` | `{ authenticated }` |
+| `GET` | `/api/stats` | Contadores del panel |
+| `GET` / `POST` | `/api/credentials` | Lista / crea credenciales |
+| `PATCH` / `DELETE` | `/api/credentials/:id` | Actualiza / elimina una credencial |
+| `GET` | `/api/credentials/:id/qr.svg` | QR de verificación en SVG |
+| `GET` / `POST` | `/api/vault` | Lista / crea entradas de la bóveda |
+| `PATCH` / `DELETE` | `/api/vault/:id` | Actualiza / elimina una entrada |
+| `POST` | `/api/vault/:id/reveal` | Devuelve la contraseña descifrada |
+| `GET` | `/api/verifications` | Últimas verificaciones |
+| `GET` | `/api/verify/:token` | Verificación pública de una credencial |
 
-## Run locally
+## Validación compartida
 
-```sh
-PORT=3000 DATA_FILE=/tmp/tasks.json node server.js
+`validation.js` se carga en el navegador como `window.CredValidation` y en el
+servidor con `require('./validation.js')`, así que las reglas de credenciales y
+bóveda son idénticas en ambos lados. El servidor siempre revalida: no confía en
+el cliente.
+
+## Estructura
+
 ```
-
-No dependencies to install.
+server.js          Rutas HTTP, sesión y estáticos
+lib/store.js       Almacén JSON atómico y serializado
+lib/auth.js        Hash scrypt y sesiones en memoria
+lib/vault.js       Cifrado AES-256-GCM de la bóveda
+lib/credentials.js Modelo y vigencia de credenciales
+validation.js      Reglas compartidas cliente/servidor
+index.html         Panel de administración
+script.js          Lógica del panel
+verificar.html     Página pública de verificación
+verificar.js       Consulta y render de la verificación
+styles.css         Estilos (panel, tarjeta, verificación, impresión)
+vendor/qrcode.js   Generador de QR (MIT, Kazuhiko Arase)
+```

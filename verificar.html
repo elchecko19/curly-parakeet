@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Verificación de credencial</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="verify-page">
+    <main class="verify-shell">
+      <header class="verify-brand">
+        <span class="brand-mark">C</span>
+        <div>
+          <strong>Credenciales</strong>
+          <span>Verificación oficial</span>
+        </div>
+      </header>
+
+      <section id="verify-card" class="verify-card" aria-live="polite">
+        <p class="verify-loading">Verificando credencial…</p>
+      </section>
+
+      <p class="verify-note">
+        Esta página consulta el registro oficial de credenciales. La información mostrada
+        corresponde a la última emisión vigente.
+      </p>
+    </main>
+
+    <script src="verificar.js"></script>
+  </body>
+</html>
