@@ -164,10 +164,10 @@ function clearFormError(id) {
   element.hidden = true;
 }
 
-async function copyText(text) {
+async function copyText(text, message = 'Copiado al portapapeles.') {
   try {
     await navigator.clipboard.writeText(text);
-    showToast('Copiado al portapapeles.');
+    showToast(message);
   } catch (error) {
     const field = document.createElement('textarea');
     field.value = text;
@@ -178,7 +178,7 @@ async function copyText(text) {
     field.select();
     document.execCommand('copy');
     document.body.removeChild(field);
-    showToast('Copiado al portapapeles.');
+    showToast(message);
   }
 }
 
@@ -612,6 +612,9 @@ function openCardModal(credential) {
   $('id-card-code').textContent = credential.code;
   $('id-card-validity').textContent = `${formatDate(credential.validFrom)} — ${formatDate(credential.validTo)}`;
   $('id-card-url').textContent = credential.verifyUrl;
+  $('id-card-token').textContent = credential.token;
+  $('token-value').textContent = credential.token;
+  $('copy-token').dataset.token = credential.token;
   $('open-verify-link').href = credential.verifyUrl;
   $('copy-verify-link').dataset.url = credential.verifyUrl;
 
@@ -846,6 +849,10 @@ $('vault-password-toggle').addEventListener('click', () => {
 
 $('copy-verify-link').addEventListener('click', () => {
   copyText($('copy-verify-link').dataset.url || '');
+});
+
+$('copy-token').addEventListener('click', () => {
+  copyText($('copy-token').dataset.token || '', 'Token copiado.');
 });
 
 $('print-card').addEventListener('click', () => {

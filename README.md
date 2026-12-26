@@ -50,6 +50,11 @@ https://<tu-dominio>/verificar.html?t=<token>
 código y vigencia, además del resultado (`valid`, `revoked`, `expired`,
 `not_yet` o `not_found`). No expone correo, notas ni el token.
 
+Cada credencial recibe al emitirse un **token único de identidad digital** de 32
+caracteres hexadecimales (128 bits) que no cambia al editar ni al revocar la
+credencial. El panel lo muestra en la tarjeta y permite copiarlo; la emisión
+comprueba que no exista otro token igual.
+
 ## Ejecutar en local
 
 ```sh

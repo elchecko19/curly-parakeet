@@ -1390,6 +1390,24 @@ a {
   font-weight: 600;
 }
 
+.id-token-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.id-token-row code {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  color: #dbeafe;
+  overflow-wrap: anywhere;
+}
+
 .verify-link {
   display: flex;
   align-items: center;
@@ -1409,6 +1427,35 @@ a {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.token-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.token-bar > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.token-bar .id-label {
+  color: var(--muted);
+}
+
+.token-value {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
 }
 
 /* Toast */
@@ -1821,6 +1868,7 @@ a {
   #card-modal .modal-backdrop,
   #card-modal .modal-head,
   #card-modal .verify-link,
+  #card-modal .token-bar,
   #card-modal .modal-foot {
     display: none !important;
   }

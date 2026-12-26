@@ -283,7 +283,8 @@ async function handleCredentialApi(request, response, pathname) {
         return;
       }
 
-      const credential = buildCredential(result.value);
+      const takenTokens = new Set(credentialsStore.read().map((item) => item.token));
+      const credential = buildCredential(result.value, takenTokens);
       await credentialsStore.update((items) => {
         items.unshift(credential);
         return credential;
